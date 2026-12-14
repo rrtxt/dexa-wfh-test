@@ -3,8 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Employee } from './employee.entity.js';
 import { Repository, QueryFailedError } from 'typeorm';
 import '@app/contracts'
-import { CreateEmployee } from '@app/contracts';
+import { CreateEmployee, ListEmployeeQuery } from '@app/contracts';
 import { RpcException } from '@nestjs/microservices';
+import { Like } from 'typeorm/browser';
+import { email } from 'zod/mini';
 
 const isDuplicate = (e: unknown) => e instanceof QueryFailedError && (e as any).driverError?.code === 'ER_DUP_ENTRY';
 
@@ -17,10 +19,36 @@ export class EmployeeServiceService {
       return await this.employees.save(this.employees.create(data));
     } catch (e) {
       if (isDuplicate(e)) {
-        console.log("ERROR: ==== ", e)
         throw new RpcException({ statusCode: 409, message: 'NIP or email alrady exists' });
       }
         throw e;
     }
+  }
+
+  async find_all({page, limit, search}: ListEmployeeQuery) {
+    const where = search ? [
+      {
+        fullname: Like(`%${search}%`)
+      },
+      {
+        nip: Like(`%${search}%`)
+      },
+      {
+        email: Like(`%${search}%`)
+      }
+      ] : {}
+
+    console.log(search)
+    const [items, total] = await this.employees.findAndCount({
+      where, order: { id: "DESC" }, skip: (page - 1) * limit, take: limit
+    });
+
+    return { items, total, page, limit };
+  }
+
+  async find_one(id: number) {
+    const employee = await this.employees.findOneBy({ id })
+    if (!employee) throw new RpcException({ statusCode: 404, message: 'Employee not found'})
+    return employee;
   }
 }
