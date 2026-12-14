@@ -17,3 +17,6 @@ export const listEmployeeSchema = z.object({
   search: z.string().trim().optional(),
 })
 export type ListEmployeeQuery = z.infer<typeof listEmployeeSchema>;
+
+export const updateEmployeeSchema = createEmployeeSchema.extend({ isActive: z.boolean() }).partial().refine((v) => Object.keys(v).length > 0, 'Nothing to update')
+export type UpdateEmployee = z.infer<typeof updateEmployeeSchema>

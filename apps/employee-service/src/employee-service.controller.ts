@@ -2,7 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { EmployeeServiceService } from './employee-service.service.js';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EMPLOYEE_PATTERNS } from '@app/contracts'
-import type { CreateEmployee, ListEmployeeQuery } from '@app/contracts';
+import type { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from '@app/contracts';
 
 @Controller()
 export class EmployeeServiceController {
@@ -21,4 +21,14 @@ export class EmployeeServiceController {
 
   @MessagePattern(EMPLOYEE_PATTERNS.FIND_ONE)
   find_one(@Payload() { id }: { id: number }) {return this.service.find_one(id)}
+
+  @MessagePattern(EMPLOYEE_PATTERNS.UPDATE)
+  update(@Payload() { id, changes }: { id: number; changes: UpdateEmployee }) {
+    return this.service.update(id, changes);
+  }
+
+  @MessagePattern(EMPLOYEE_PATTERNS.DELETE)
+  delete(@Payload() { id }: { id: number }) {
+    return this.service.delete(id)
+  }
 }

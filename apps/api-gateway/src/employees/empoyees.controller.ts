@@ -1,9 +1,11 @@
-import { createEmployeeSchema, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE, listEmployeeSchema } from "@app/contracts";
-import type { CreateEmployee, ListEmployeeQuery } from "@app/contracts";
-import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common";
-import { ClientProxy } from "@nestjs/microservices";
+import { createEmployeeSchema, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE, listEmployeeSchema, updateEmployeeSchema } from "@app/contracts";
+import type { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from "@app/contracts";
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from "@nestjs/common";
+import { ClientProxy, Payload } from "@nestjs/microservices";
 import { sendRpc } from "../common/send-rpc.js";
 import { z } from "zod/v4";
+
+const idParam = z.coerce.number().int().positive()
 
 @Controller('employees')
 export class EmployeesController {
@@ -20,7 +22,17 @@ export class EmployeesController {
   }
 
   @Get(':id')
-  find_one(@Param('id', {schema: z.coerce.number().int().positive()}) id : number) {
+  find_one(@Param('id', {schema: idParam}) id : number) {
     return sendRpc(this.employees, EMPLOYEE_PATTERNS.FIND_ONE, { id })
+  }
+
+  @Patch(':id')
+  update(@Param('id', {schema: idParam}) id: number, @Body({schema: updateEmployeeSchema}) changes: UpdateEmployee) {
+    return sendRpc(this.employees, EMPLOYEE_PATTERNS.UPDATE, { id, changes })
+  }
+
+  @Delete(':id')
+  delete(@Param('id', { schema: idParam }) id: number) {
+    return sendRpc(this.employees, EMPLOYEE_PATTERNS.DELETE, { id });
   }
 }
