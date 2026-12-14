@@ -2,6 +2,7 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { ATTENDANCE_PATTERNS, ATTENDANCE_SERVICE, AUTH_PATTERNS, AUTH_SERVICE, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE } from '@app/contracts';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
+import { Public } from '@nestjs/authentication';
 
 @Controller()
 export class ApiGatewayController {
@@ -11,6 +12,7 @@ export class ApiGatewayController {
     @Inject(ATTENDANCE_SERVICE) private attendance: ClientProxy,
   ) {}
 
+  @Public()
   @Get('ping')
   async ping() {
     return Promise.all([

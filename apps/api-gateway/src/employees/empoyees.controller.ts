@@ -4,9 +4,12 @@ import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from
 import { ClientProxy } from "@nestjs/microservices";
 import { sendRpc } from "../common/send-rpc.js";
 import { z } from "zod/v4";
+import { Can } from "@nestjs/authorization";
+import { RolePolicy } from "../auth/role.policy.js";
 
 const idParam = z.coerce.number().int().positive()
 
+@Can(RolePolicy, 'AdminOnly')
 @Controller('employees')
 export class EmployeesController {
   constructor(@Inject(EMPLOYEE_SERVICE) private readonly employees: ClientProxy) { }
