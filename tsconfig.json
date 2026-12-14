@@ -34,9 +34,6 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/wfh-attendance-system/tsconfig.app.json"
-    },
-    {
       "path": "./apps/api-gateway/tsconfig.app.json"
     },
     {
