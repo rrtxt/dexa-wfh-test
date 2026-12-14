@@ -1,7 +1,7 @@
 import { createEmployeeSchema, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE, listEmployeeSchema, updateEmployeeSchema } from "@app/contracts";
 import type { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from "@app/contracts";
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from "@nestjs/common";
-import { ClientProxy, Payload } from "@nestjs/microservices";
+import { ClientProxy } from "@nestjs/microservices";
 import { sendRpc } from "../common/send-rpc.js";
 import { z } from "zod/v4";
 

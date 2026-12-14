@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller  } from '@nestjs/common';
 import { EmployeeServiceService } from './employee-service.service.js';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EMPLOYEE_PATTERNS } from '@app/contracts'
