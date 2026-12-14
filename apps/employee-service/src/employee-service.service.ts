@@ -6,7 +6,6 @@ import '@app/contracts'
 import { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from '@app/contracts';
 import { RpcException } from '@nestjs/microservices';
 import { Like } from 'typeorm/browser';
-import { email } from 'zod/mini';
 
 const isDuplicate = (e: unknown) => e instanceof QueryFailedError && (e as any).driverError?.code === 'ER_DUP_ENTRY';
 
@@ -35,7 +34,7 @@ export class EmployeeServiceService {
       },
       {
         email: Like(`%${search}%`)
-      }
+      },
       ] : {}
 
     const [items, total] = await this.employees.findAndCount({
@@ -62,10 +61,10 @@ export class EmployeeServiceService {
      return this.find_one(id);
    }
 
-  async delete(id: number) {
-    const result = await this.employees.update({ id, isActive: true }, { isActive: false, deletedAt: new Date})
+  async deactivate(id: number) {
+    const result = await this.employees.update({ id }, { isActive: false })
     if (!result.affected) throw new RpcException({statusCode: 404, message: 'Employee not found'})
 
-    return {message: 'Employee deleted successfully'}
+    return {message: 'Employee deactivate successfully'}
   }
 }

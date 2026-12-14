@@ -5,7 +5,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(AuthServiceModule, {
     transport: Transport.TCP,
-    options: { host: '0.0.0.0', port: Number(process.env.AUTH_PORT) ?? 4001}
+    options: { host: '0.0.0.0', port: (Number(process.env.AUTH_PORT) ?? 4001)}
   })
 
   await app.listen();

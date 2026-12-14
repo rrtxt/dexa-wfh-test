@@ -1,6 +1,4 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import { ApiGatewayService } from './api-gateway.service.js';
-import { inject } from 'vitest';
 import { ATTENDANCE_PATTERNS, ATTENDANCE_SERVICE, AUTH_PATTERNS, AUTH_SERVICE, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE } from '@app/contracts';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';

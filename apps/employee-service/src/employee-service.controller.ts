@@ -29,6 +29,6 @@ export class EmployeeServiceController {
 
   @MessagePattern(EMPLOYEE_PATTERNS.DELETE)
   delete(@Payload() { id }: { id: number }) {
-    return this.service.delete(id)
+    return this.service.deactivate(id)
   }
 }

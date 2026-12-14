@@ -12,5 +12,4 @@ export class Employee {
   @Column({ default: true }) isActive: boolean;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @DeleteDateColumn() deletedAt: Date;
 }
