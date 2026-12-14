@@ -6,7 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Employee } from './employee.entity.js';
 
 @Module({
-  imports: [ConfigModule.forRoot(),
+  imports: [ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (c: ConfigService) => ({
@@ -15,10 +15,13 @@ import { Employee } from './employee.entity.js';
         port: Number(c.get('DB_PORT')),
         username: c.get('DB_USER'),
         password: c.get('DB_PASSWORD'),
-        database: c.get("EMPLOYEE_DN_NAME"),
+        database: c.get('EMPLOYEE_DB_NAME'),
         autoLoadEntities: true,
         synchronize: c.get('DB_SYNC') === 'true',
         timezone: 'Z',
+        extra: {
+          allowPublicKeyRetrieval: c.get('DB_ALLOW_PUBLIC_KEY_RETRIEVAL') === 'true',
+        },
       }),
     }),
     TypeOrmModule.forFeature([Employee]),
