@@ -5,7 +5,7 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "builder": "rspack",
-    "tsConfigPath": "apps/api-gatewat/tsconfig.app.json"
+    "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
   },
   "monorepo": true,
   "root": "apps/api-gateway",
@@ -37,6 +37,15 @@
         "tsConfigPath": "apps/auth-service/tsconfig.app.json"
       }
     },
+    "contracts": {
+      "type": "library",
+      "root": "libs/contracts",
+      "entryFile": "index",
+      "sourceRoot": "libs/contracts/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/contracts/tsconfig.lib.json"
+      }
+    },
     "employee-service": {
       "type": "application",
       "root": "apps/employee-service",
@@ -44,15 +53,6 @@
       "sourceRoot": "apps/employee-service/src",
       "compilerOptions": {
         "tsConfigPath": "apps/employee-service/tsconfig.app.json"
-      }
-    },
-    "wfh-attendance-system": {
-      "type": "application",
-      "root": "apps/wfh-attendance-system",
-      "entryFile": "main",
-      "sourceRoot": "apps/wfh-attendance-system/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/wfh-attendance-system/tsconfig.app.json"
       }
     }
   }
