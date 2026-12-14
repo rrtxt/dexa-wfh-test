@@ -1,14 +1,14 @@
 {
   "$schema": "https://json.schemastore.org/nest-cli",
   "collection": "@nestjs/schematics",
-  "sourceRoot": "apps/wfh-attendance-system/src",
+  "sourceRoot": "apps/api-gateway/src",
   "compilerOptions": {
     "deleteOutDir": true,
     "builder": "rspack",
-    "tsConfigPath": "apps/wfh-attendance-system/tsconfig.app.json"
+    "tsConfigPath": "apps/api-gatewat/tsconfig.app.json"
   },
   "monorepo": true,
-  "root": "apps/wfh-attendance-system",
+  "root": "apps/api-gateway",
   "projects": {
     "api-gateway": {
       "type": "application",
