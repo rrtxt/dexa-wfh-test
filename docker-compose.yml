@@ -1,3 +1,22 @@
+# Local development: `docker compose up -d mysql` and run the Nest apps with `npm run start:*`.
+# Whole stack:       `docker compose up -d --build`, then the API is on http://localhost:${GATEWAY_PORT:-3000}.
+
+x-service: &service
+  restart: unless-stopped
+  env_file: .env
+  environment: &service-env
+    DB_HOST: mysql
+    DB_PORT: 3306
+    AUTH_HOST: auth-service
+    AUTH_PORT: 4001
+    EMPLOYEE_HOST: employee-service
+    EMPLOYEE_PORT: 4002
+    ATTENDANCE_HOST: attendance-service
+    ATTENDANCE_PORT: 4003
+  depends_on:
+    mysql:
+      condition: service_healthy
+
 services:
   mysql:
     image: mysql:8.4
@@ -19,5 +38,42 @@ services:
       timeout: 5s
       retries: 20
 
+  # The three services are reachable only inside the Docker network: no published ports.
+  auth-service:
+    <<: *service
+    build: { context: ., args: { APP: auth-service } }
+    image: wfh/auth-service
+
+  employee-service:
+    <<: *service
+    build: { context: ., args: { APP: employee-service } }
+    image: wfh/employee-service
+
+  attendance-service:
+    <<: *service
+    build: { context: ., args: { APP: attendance-service } }
+    image: wfh/attendance-service
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { APP: api-gateway } }
+    image: wfh/api-gateway
+    environment:
+      <<: *service-env
+      GATEWAY_PORT: 3000
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "${GATEWAY_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      auth-service:
+        condition: service_started
+      employee-service:
+        condition: service_started
+      attendance-service:
+        condition: service_started
+
 volumes:
   mysql_data:
+  uploads:
