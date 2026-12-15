@@ -1,9 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { AuthServiceService } from './auth-service.service.js';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import '@app/contracts'
 import { AUTH_PATTERNS } from '@app/contracts';
-import type { CreateCredentials, LoginInput } from '@app/contracts'
+import type { ChangePasswordPayload, CreateCredentials, LoginInput, UpdateCredentials } from '@app/contracts'
 
 @Controller()
 export class AuthServiceController {
@@ -27,5 +26,15 @@ export class AuthServiceController {
   @MessagePattern(AUTH_PATTERNS.FIND_USER)
   find(@Payload() {id} : {id: number}) {
     return this.service.find_user(id)
+  }
+
+  @MessagePattern(AUTH_PATTERNS.UPDATE_BY_EMPLOYEE)
+  updateByEmployee(@Payload() { employeeId, changes }: { employeeId: number; changes: UpdateCredentials }) {
+    return this.service.update_by_employee(employeeId, changes)
+  }
+
+  @MessagePattern(AUTH_PATTERNS.CHANGE_PASSWORD)
+  changePassword(@Payload() data: ChangePasswordPayload) {
+    return this.service.change_password(data)
   }
 }

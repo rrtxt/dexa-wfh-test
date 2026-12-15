@@ -1,4 +1,4 @@
-import {z} from 'zod'
+import { z } from 'zod'
 
 export const createEmployeeSchema = z.object({
   nip: z.string().trim().min(1).max(12),
@@ -10,6 +10,24 @@ export const createEmployeeSchema = z.object({
 })
 export type CreateEmployee
   = z.infer<typeof createEmployeeSchema>;
+
+export const createEmployeeWithAccountSchema = createEmployeeSchema.extend({
+  password: z.string().min(8).max(100).optional(),
+})
+export type CreateEmployeeWithAccount = z.infer<typeof createEmployeeWithAccountSchema>;
+
+export interface EmployeeDto {
+  id: number;
+  nip: string;
+  fullname: string;
+  email: string;
+  phone: string | null;
+  position: string;
+  department: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export const listEmployeeSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

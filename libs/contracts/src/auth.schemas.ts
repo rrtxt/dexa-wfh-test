@@ -8,6 +8,7 @@ export interface AuthUser {
   employeeId: number | null;
   email: string;
   role: Role;
+  mustChangePassword: boolean;
 }
 
 export const loginScheme = z.object({
@@ -21,4 +22,23 @@ export interface CreateCredentials {
   email: string;
   password: string;
   role: Role;
+  mustChangePassword?: boolean;
+}
+
+export interface UpdateCredentials {
+  email?: string;
+  isActive?: boolean;
+}
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(8).max(100),
+}).refine((v) => v.newPassword !== v.currentPassword, {
+  message: 'New password must be different from the current password',
+  path: ['newPassword'],
+})
+export type ChangePassword = z.infer<typeof changePasswordSchema>
+
+export interface ChangePasswordPayload extends ChangePassword {
+  userId: number;
 }

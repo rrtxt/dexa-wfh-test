@@ -10,6 +10,7 @@ export class User {
   @Column({ type: 'varchar', length: 255, select: false }) passwordHash: string;
   @Column({ type: 'enum', enum: ROLES, default: 'EMPLOYEE' }) role: Role;
   @Column({ default: true }) isActive: boolean;
+  @Column({ default: false }) mustChangePassword: boolean;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
 }
