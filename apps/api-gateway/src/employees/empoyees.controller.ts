@@ -1,6 +1,6 @@
 import { AUTH_PATTERNS, AUTH_SERVICE, createdEmployeeSchema, createEmployeeWithAccountSchema, EMPLOYEE_PATTERNS, EMPLOYEE_SERVICE, employeePageSchema, employeeSchema, listEmployeeSchema, messageSchema, updateEmployeeSchema } from "@app/contracts";
-import type { CreateEmployeeWithAccount, EmployeeDto, ListEmployeeQuery, UpdateEmployee } from "@app/contracts";
-import { Body, Controller, Delete, Get, Inject, Logger, Param, Patch, Post, Query } from "@nestjs/common";
+import type { AuthUser, CreateEmployeeWithAccount, EmployeeDto, ListEmployeeQuery, UpdateEmployee } from "@app/contracts";
+import { Body, Controller, Delete, ForbiddenException, Get, Inject, Logger, Param, Patch, Post, Query } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import { sendRpc } from "../common/send-rpc.js";
 import { z } from "zod";
@@ -9,11 +9,11 @@ import { randomBytes } from "node:crypto";
 import { RolePolicy } from "../auth/role.policy.js";
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ApiErrors } from "../common/api-errors.decorator.js";
+import { CurrentUser } from "@nestjs/authentication";
 
 const idParam = z.coerce.number().int().positive()
 
-@Can(RolePolicy, 'AdminOnly')
-@ApiTags('employees (admin)')
+@ApiTags('employees')
 @ApiBearerAuth()
 @ApiErrors(401, 403)
 @Controller('employees')
@@ -26,6 +26,7 @@ export class EmployeesController {
   ) { }
 
   @Post()
+  @Can(RolePolicy, 'AdminOnly')
   @ApiOperation({ summary: 'Create an employee and their login', description: 'Leave out `password` to generate one. The response contains the initial credentials once.' })
   @ApiCreatedResponse({ standardSchema: createdEmployeeSchema })
   @ApiErrors(400, 409)
@@ -46,6 +47,7 @@ export class EmployeesController {
   }
 
   @Get()
+  @Can(RolePolicy, 'AdminOnly')
   @ApiOperation({ summary: 'List employees', description: '`search` matches name, NIP or email.' })
   @ApiOkResponse({ standardSchema: employeePageSchema })
   @ApiErrors(400)
@@ -53,7 +55,18 @@ export class EmployeesController {
     return sendRpc(this.employees, EMPLOYEE_PATTERNS.FIND_ALL, query)
   }
 
+  @Get('me')
+  @Can(RolePolicy, 'EmployeeOnly')
+  @ApiOperation({ summary: 'Your own employee profile (employee)' })
+  @ApiOkResponse({ standardSchema: employeeSchema })
+  @ApiErrors(404)
+  find_me(@CurrentUser() user: AuthUser) {
+    if (!user.employeeId) throw new ForbiddenException('This account is not linked to an employee')
+    return sendRpc(this.employees, EMPLOYEE_PATTERNS.FIND_ONE, { id: user.employeeId })
+  }
+
   @Get(':id')
+  @Can(RolePolicy, 'AdminOnly')
   @ApiOperation({ summary: 'Get one employee' })
   @ApiOkResponse({ standardSchema: employeeSchema })
   @ApiErrors(400, 404)
@@ -62,6 +75,7 @@ export class EmployeesController {
   }
 
   @Patch(':id')
+  @Can(RolePolicy, 'AdminOnly')
   @ApiOperation({ summary: 'Update an employee', description: 'Changing `email` or `isActive` also updates their login.' })
   @ApiOkResponse({ standardSchema: employeeSchema })
   @ApiErrors(400, 404, 409)
@@ -76,6 +90,7 @@ export class EmployeesController {
   }
 
   @Delete(':id')
+  @Can(RolePolicy, 'AdminOnly')
   @ApiOperation({ summary: 'Deactivate an employee', description: 'Keeps the record and attendance history; the employee can no longer log in.' })
   @ApiOkResponse({ standardSchema: messageSchema })
   @ApiErrors(400, 404)
