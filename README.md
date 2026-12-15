@@ -10,10 +10,33 @@ The repo has three parts:
 | [WFH Attendance](#wfh-attendance-frontend) | `web/attendance` | React app for employees |
 | [WFH Monitoring](#hr-monitoring-frontend) | `web/monitoring` | React app for HR admins |
 
-```
- web/attendance ─┐                    ┌─ auth-service       (TCP 4001) ─ auth_db
-                 ├─ HTTP ─ api-gateway ┼─ employee-service   (TCP 4002) ─ employee_db
- web/monitoring ─┘        (HTTP 3000)  └─ attendance-service (TCP 4003) ─ attendance_db
+## System Architecture
+
+```mermaid
+flowchart LR
+    WEB_ATT["web/attendance"]
+    WEB_MON["web/monitoring"]
+
+    API["api-gateway<br/>HTTP :3000"]
+
+    AUTH["auth-service<br/>TCP :4001"]
+    EMP["employee-service<br/>TCP :4002"]
+    ATT["attendance-service<br/>TCP :4003"]
+
+    AUTH_DB[("auth_db")]
+    EMP_DB[("employee_db")]
+    ATT_DB[("attendance_db")]
+
+    WEB_ATT -->|HTTP| API
+    WEB_MON -->|HTTP| API
+
+    API -->|TCP| AUTH
+    API -->|TCP| EMP
+    API -->|TCP| ATT
+
+    AUTH --> AUTH_DB
+    EMP --> EMP_DB
+    ATT --> ATT_DB
 ```
 
 ## Quick start (Docker)
@@ -124,9 +147,6 @@ Full request and response schemas are in Swagger UI at `/docs`. Send the token a
 npm run build          # nest build
 npm run lint           # oxlint
 npm run format         # prettier
-npm test               # unit tests (Vitest)
-npm run test:e2e       # e2e tests
-npm run test:cov       # coverage
 ```
 
 ---
@@ -201,7 +221,6 @@ Both apps live in one npm workspace in `web/`:
 
 ```bash
 cd web
-npm test               # Vitest + Testing Library, all apps and shared
 npm run typecheck      # tsc for every workspace
 npm run build          # both apps, into each app's dist/
 ```
