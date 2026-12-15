@@ -3,6 +3,7 @@ import { AuthServiceController } from './auth-service.controller.js';
 import { AuthServiceService } from './auth-service.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseOptions } from './database/database.options.js';
 import { User } from './auth.entity.js';
 import { RefreshToken, RevokedTokenFamily } from './refresh-token.entity.js';
 import { RefreshTokenController } from './refresh-token.controller.js';
@@ -16,18 +17,9 @@ import { EMPLOYEE_SERVICE } from '@app/contracts';
   TypeOrmModule.forRootAsync({
     inject: [ConfigService],
     useFactory: (c: ConfigService) => ({
-      type: 'mysql',
-      host: c.get('DB_HOST'),
-      port: Number(c.get('DB_PORT')),
-      username: c.get('DB_USER'),
-      password: c.get('DB_PASSWORD'),
-      database: c.get('AUTH_DB_NAME'),
-      autoLoadEntities: true,
-      synchronize: c.get('DB_SYNC') === 'true',
-      timezone: 'Z',
-      extra: {
-        allowPublicKeyRetrieval: c.get('DB_ALLOW_PUBLIC_KEY_RETRIEVAL') === 'true',
-      },
+      ...databaseOptions((key) => c.get(key)),
+      // Apply pending migrations on startup, before any provider touches the tables.
+      migrationsRun: true,
     }),
   }),
   TypeOrmModule.forFeature([User, RefreshToken, RevokedTokenFamily]),

@@ -9,7 +9,7 @@ export class Employee {
   @Column({ type: 'varchar', length: 20, nullable: true }) phone: string | null;
   @Column({ type: 'varchar', length: 100 }) position: string;
   @Column({ type: 'varchar', length: 100 }) department: string;
-  @Column({ default: true }) isActive: boolean;
+  @Column({ type: 'boolean', default: true }) isActive: boolean;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
 }

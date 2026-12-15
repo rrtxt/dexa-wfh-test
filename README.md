@@ -92,7 +92,26 @@ npm run start:attendance
 npm run start:gateway
 ```
 
-`DB_SYNC=true` lets TypeORM create the tables. Check that the gateway reaches every service with `GET http://localhost:3000/ping`.
+Each service applies its pending migrations when it starts, so the tables are created on the first run. Check that the gateway reaches every service with `GET http://localhost:3000/ping`.
+
+### Database migrations
+
+The schema is versioned with TypeORM migrations, one set per service in `apps/<service>/src/database/migrations`. Every service runs its pending migrations on startup (`migrationsRun`). `synchronize` is off.
+
+```bash
+# after changing an entity: diff it against the database into a new migration (registered in migrations/index.ts)
+npm run migration:generate -- employee AddBirthDateToEmployees
+npm run migration:create   -- employee BackfillSomething   # empty one, for data changes
+
+npm run migration:run    -- all          # or auth | employee | attendance
+npm run migration:revert -- employee     # undo the latest one
+npm run migration:show   -- all
+npm run migration:check  -- all          # exits 1 if the entities and the database differ (CI)
+```
+
+Generate against a database that is up to date with the existing migrations, then review the SQL before committing it.
+
+A database created earlier with `synchronize` already has the tables: mark the first migration as applied with `npm run migration:run -- all --fake`, once, after `migration:check` reports no changes.
 
 ### Configuration
 
@@ -105,7 +124,6 @@ All settings are in `.env` (see `.env.example`):
 | `AUTH_HOST/PORT`, `EMPLOYEE_HOST/PORT`, `ATTENDANCE_HOST/PORT` | Where the gateway finds each service (4001/4002/4003) |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | MySQL connection |
 | `AUTH_DB_NAME`, `EMPLOYEE_DB_NAME`, `ATTENDANCE_DB_NAME` | Schema per service |
-| `DB_SYNC` | Let TypeORM sync the schema on start |
 | `ACCESS_JWT_SECRET` | Signs access tokens (valid 8 hours) |
 | `SEED_ADMIN_*` | HR admin account (and its employee record) created on first start |
 | `UPLOAD_DIR` | Where check-in photos are stored |

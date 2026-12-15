@@ -3,6 +3,7 @@ import { AttendanceServiceController } from './attendance-service.controller.js'
 import { AttendanceServiceService } from './attendance-service.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseOptions } from './database/database.options.js';
 import { Attendance } from './attendance.entity.js';
 
 @Module({
@@ -10,18 +11,9 @@ import { Attendance } from './attendance.entity.js';
   TypeOrmModule.forRootAsync({
     inject: [ConfigService],
     useFactory: (c: ConfigService) => ({
-      type: 'mysql',
-      host: c.get('DB_HOST'),
-      port: Number(c.get('DB_PORT')),
-      username: c.get('DB_USER'),
-      password: c.get('DB_PASSWORD'),
-      database: c.get('ATTENDANCE_DB_NAME'),
-      autoLoadEntities: true,
-      synchronize: c.get('DB_SYNC') === 'true',
-      timezone: 'Z',
-      extra: {
-        allowPublicKeyRetrieval: c.get('DB_ALLOW_PUBLIC_KEY_RETRIEVAL') === 'true',
-      },
+      ...databaseOptions((key) => c.get(key)),
+      // Apply pending migrations on startup, before any provider touches the tables.
+      migrationsRun: true,
     }),
   }),
   TypeOrmModule.forFeature([Attendance]),
