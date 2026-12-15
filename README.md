@@ -138,7 +138,9 @@ Full request and response schemas are in Swagger UI at `/docs`. Send the token a
 | Method | Path | Who | Description |
 |---|---|---|---|
 | `GET` | `/ping` | Public | Health of all three services |
-| `POST` | `/auth/login` | Public | Email + password → `accessToken`, `expiresIn`, `user` |
+| `POST` | `/auth/login` | Public | Email + password → `accessToken`, `expiresIn`, `refreshToken`, `user` |
+| `POST` | `/auth/refresh` | Public | Exchange a refresh token for a new pair; each refresh token works once |
+| `POST` | `/auth/logout` | Public | Revoke a refresh token (`204`) |
 | `GET` | `/auth/me` | Signed in | The current user |
 | `PATCH` | `/auth/password` | Signed in | Change your own password (clears `mustChangePassword`) |
 | `POST` | `/attendances` | Employee | Check in for today; `multipart/form-data` with a `photo` (JPEG/PNG/WebP, ≤ 5 MB) |
