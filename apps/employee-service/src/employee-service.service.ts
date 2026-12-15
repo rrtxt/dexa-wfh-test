@@ -1,17 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Employee } from './employee.entity.js';
-import { Repository, QueryFailedError } from 'typeorm';
-import '@app/contracts'
+import { In, Like, Repository, QueryFailedError } from 'typeorm';
 import { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from '@app/contracts';
 import { RpcException } from '@nestjs/microservices';
-import { Like } from 'typeorm/browser';
 
 const isDuplicate = (e: unknown) => e instanceof QueryFailedError && (e as any).driverError?.code === 'ER_DUP_ENTRY';
 
 @Injectable()
 export class EmployeeServiceService {
-  constructor(@InjectRepository(Employee) private readonly employees: Repository<Employee>){}
+  constructor(@InjectRepository(Employee) private readonly employees: Repository<Employee>) { }
 
   async create(data: CreateEmployee) {
     try {
@@ -20,11 +18,11 @@ export class EmployeeServiceService {
       if (isDuplicate(e)) {
         throw new RpcException({ statusCode: 409, message: 'NIP or email alrady exists' });
       }
-        throw e;
+      throw e;
     }
   }
 
-  async find_all({page, limit, search}: ListEmployeeQuery) {
+  async find_all({ page, limit, search }: ListEmployeeQuery) {
     const where = search ? [
       {
         fullname: Like(`%${search}%`)
@@ -35,7 +33,7 @@ export class EmployeeServiceService {
       {
         email: Like(`%${search}%`)
       },
-      ] : {}
+    ] : {}
 
     const [items, total] = await this.employees.findAndCount({
       where, order: { id: "DESC" }, skip: (page - 1) * limit, take: limit
@@ -46,25 +44,33 @@ export class EmployeeServiceService {
 
   async find_one(id: number) {
     const employee = await this.employees.findOneBy({ id })
-    if (!employee) throw new RpcException({ statusCode: 404, message: 'Employee not found'})
+    if (!employee) throw new RpcException({ statusCode: 404, message: 'Employee not found' })
     return employee;
   }
 
+  find_by_ids(ids: number[]) {
+    if (!ids.length) return [];
+    return this.employees.find({
+      where: { id: In(ids) },
+      select: { id: true, nip: true, fullname: true, department: true },
+    });
+  }
+
   async update(id: number, changes: UpdateEmployee) {
-     try {
-       const result = await this.employees.update({ id }, changes);
-       if (!result.affected) throw new RpcException({ statusCode: 404, message: 'Employee not found' });
-     } catch (e) {
-       if (isDuplicate(e)) throw new RpcException({ statusCode: 409, message: 'NIK or email already exists' });
-       throw e;
-     }
-     return this.find_one(id);
-   }
+    try {
+      const result = await this.employees.update({ id }, changes);
+      if (!result.affected) throw new RpcException({ statusCode: 404, message: 'Employee not found' });
+    } catch (e) {
+      if (isDuplicate(e)) throw new RpcException({ statusCode: 409, message: 'NIK or email already exists' });
+      throw e;
+    }
+    return this.find_one(id);
+  }
 
   async deactivate(id: number) {
     const result = await this.employees.update({ id }, { isActive: false })
-    if (!result.affected) throw new RpcException({statusCode: 404, message: 'Employee not found'})
+    if (!result.affected) throw new RpcException({ statusCode: 404, message: 'Employee not found' })
 
-    return {message: 'Employee deactivate successfully'}
+    return { message: 'Employee deactivate successfully' }
   }
 }

@@ -1,4 +1,4 @@
-import { AuthUser, CreateAttendance, ListAttendanceQuery } from '@app/contracts';
+import { CreateAttendance, ListAttendanceQuery } from '@app/contracts';
 import { Injectable } from '@nestjs/common';
 import { Attendance } from './attendance.entity.js';
 import { InjectRepository } from '@nestjs/typeorm'

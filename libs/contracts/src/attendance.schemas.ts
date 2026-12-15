@@ -20,3 +20,5 @@ export const listAttendanceSchema = z.object({
 export type ListAttendanceQuery = z.infer<typeof listAttendanceSchema>;
 
 export interface Page<T> { items: T[]; total: number; page: number; limit: number }
+
+export interface EmployeeSummary { id: number; nip: string; fullname: string; department: string }

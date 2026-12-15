@@ -22,6 +22,9 @@ export class EmployeeServiceController {
   @MessagePattern(EMPLOYEE_PATTERNS.FIND_ONE)
   find_one(@Payload() { id }: { id: number }) {return this.service.find_one(id)}
 
+  @MessagePattern(EMPLOYEE_PATTERNS.FIND_BY_IDS)
+  find_by_ids(@Payload() { ids }: { ids: number[] }) { return this.service.find_by_ids(ids) }
+
   @MessagePattern(EMPLOYEE_PATTERNS.UPDATE)
   update(@Payload() { id, changes }: { id: number; changes: UpdateEmployee }) {
     return this.service.update(id, changes);
