@@ -55,16 +55,6 @@
   color: var(--white);
   font-size: 14px;
 }
-.capture-empty {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px dashed var(--grey-300);
-  text-align: center;
-  color: var(--grey-700);
-  font-size: 14px;
-}
 
 .checkin-photo {
   appearance: none;

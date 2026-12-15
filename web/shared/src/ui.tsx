@@ -43,8 +43,7 @@ export function Field({ label, error, hint, id, className = '', ...input }: Fiel
   );
 }
 
-/** A message box: `error` is outlined and bold, `info` is a plain bordered note. No colour either way. */
-export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 'success'; children: ReactNode }) {
+export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warning' | 'error' | 'success'; children: ReactNode }) {
   return (
     <div className={`notice notice-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
       {children}

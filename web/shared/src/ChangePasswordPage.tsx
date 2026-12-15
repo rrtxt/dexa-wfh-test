@@ -51,7 +51,7 @@ export function ChangePasswordPage() {
       <div className="auth-card">
         <h1>Change password</h1>
         {forced && (
-          <Notice>You are using the password HR gave you. Set your own password to continue.</Notice>
+          <Notice kind="warning">You are using the password HR gave you. Set your own password to continue.</Notice>
         )}
         <form onSubmit={onSubmit} noValidate className="stack">
           {errors.root && <ErrorNotice error={new Error(errors.root.message)} />}

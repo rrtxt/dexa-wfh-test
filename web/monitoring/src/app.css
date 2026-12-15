@@ -29,11 +29,6 @@ a.cell-title:hover { text-decoration: underline; }
 }
 
 .credentials { display: flex; flex-direction: column; gap: 16px; }
-.credentials-warning {
-  padding-left: 12px;
-  border-left: 3px solid var(--black);
-  font-weight: 500;
-}
 .credentials .details dd { font-size: 16px; }
 .section-actions { margin-top: 24px; }
 

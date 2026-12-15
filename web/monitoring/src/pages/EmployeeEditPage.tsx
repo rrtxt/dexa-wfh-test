@@ -73,7 +73,7 @@ function StatusSection({ employee, isSelf }: { employee: Employee; isSelf: boole
             Active. Deactivating keeps the record and attendance history, but the employee can no longer sign in.
           </p>
           {isSelf ? (
-            <p className="small">You cannot deactivate your own account.</p>
+            <Notice kind="warning">You cannot deactivate your own account.</Notice>
           ) : (
             <Button variant="secondary" onClick={() => setConfirming(true)}>Deactivate employee</Button>
           )}

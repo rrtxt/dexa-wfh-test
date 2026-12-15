@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@wfh/shared';
+import { Button, Notice } from '@wfh/shared';
 
 /** The initial sign-in, which the API returns only once. */
 export function CredentialsPanel({ credentials }: { credentials: { email: string; password: string } }) {
@@ -17,9 +17,9 @@ export function CredentialsPanel({ credentials }: { credentials: { email: string
   return (
     <section className="panel credentials" aria-label="Initial sign-in">
       <h2>Initial sign-in</h2>
-      <p className="credentials-warning">
+      <Notice kind="warning">
         This password is shown only once. Copy it now and give it to the employee. They must change it when they first sign in.
-      </p>
+      </Notice>
       <dl className="details">
         <dt>Email</dt>
         <dd>{credentials.email}</dd>

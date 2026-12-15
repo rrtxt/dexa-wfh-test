@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Button } from '@wfh/shared';
+import { Button, Notice } from '@wfh/shared';
 import { captureFrame, compressFile } from '../photo';
 
 type CameraState = 'starting' | 'live' | 'unavailable' | 'blocked';
@@ -95,13 +95,11 @@ export function PhotoCapture({ photo, onChange, disabled }: PhotoCaptureProps) {
           {camera === 'starting' && <span className="capture-overlay">Starting camera</span>}
         </div>
       ) : (
-        <div className="capture-frame capture-empty">
-          <p>
-            {camera === 'blocked'
-              ? 'Camera access is blocked. Allow it in your browser settings, or upload a photo instead.'
-              : 'No camera available. Upload a photo instead.'}
-          </p>
-        </div>
+        <Notice kind="warning">
+          {camera === 'blocked'
+            ? 'Camera access is blocked. Allow it in your browser settings, or upload a photo instead.'
+            : 'No camera available. Upload a photo instead.'}
+        </Notice>
       )}
       {error && <p className="field-error" role="alert">{error}</p>}
       <div className="row">
