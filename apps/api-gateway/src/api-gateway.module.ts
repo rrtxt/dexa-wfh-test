@@ -9,6 +9,7 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { LocalDisk, StorageModule } from '@nestjs/storage'
 import { AttendancesModule } from './attendances/attendances.module.js';
+import { FilesModule } from './files/files.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { AttendancesModule } from './attendances/attendances.module.js';
     }),
     EmployeesModule,
     AttendancesModule,
+    FilesModule,
   ],
   controllers: [ApiGatewayController],
   providers: [ApiGatewayService],
