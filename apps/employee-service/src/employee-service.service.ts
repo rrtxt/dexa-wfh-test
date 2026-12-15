@@ -16,7 +16,7 @@ export class EmployeeServiceService {
       return await this.employees.save(this.employees.create(data));
     } catch (e) {
       if (isDuplicate(e)) {
-        throw new RpcException({ statusCode: 409, message: 'NIP or email alrady exists' });
+        throw new RpcException({ statusCode: 409, message: 'NIP or email already exists' });
       }
       throw e;
     }
@@ -61,7 +61,7 @@ export class EmployeeServiceService {
       const result = await this.employees.update({ id }, changes);
       if (!result.affected) throw new RpcException({ statusCode: 404, message: 'Employee not found' });
     } catch (e) {
-      if (isDuplicate(e)) throw new RpcException({ statusCode: 409, message: 'NIK or email already exists' });
+      if (isDuplicate(e)) throw new RpcException({ statusCode: 409, message: 'NIP or email already exists' });
       throw e;
     }
     return this.find_one(id);
