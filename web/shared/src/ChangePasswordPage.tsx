@@ -24,7 +24,7 @@ const schema = z
 type Values = z.infer<typeof schema>;
 
 export function ChangePasswordPage() {
-  const { user, refreshUser, logout } = useAuth();
+  const { user, login, logout } = useAuth();
   const navigate = useNavigate();
   const forced = !!user?.mustChangePassword;
 
@@ -35,7 +35,8 @@ export function ChangePasswordPage() {
   const onSubmit = handleSubmit(async ({ currentPassword, newPassword }) => {
     try {
       await api('/auth/password', { method: 'PATCH', body: { currentPassword, newPassword } });
-      await refreshUser();
+      // A password change signs out every device, this one included.
+      if (user) await login(user.email, newPassword);
       navigate('/', { replace: true });
     } catch (e) {
       if (e instanceof ApiError && e.status === 400 && /current password/i.test(e.message)) {

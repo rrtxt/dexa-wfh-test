@@ -17,8 +17,8 @@ import { FilesModule } from './files/files.module.js';
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (c: ConfigService) => ({
-        accessToken: { key: c.getOrThrow('JWT_SECRET'), ttl: '8h' },
-        refreshToken: false
+        accessToken: { key: c.getOrThrow('ACCESS_JWT_SECRET'), ttl: '15m' },
+        refreshToken: { ttl: '8h', absoluteTtl: '7d' },
       }),
     }),
     AuthorizationModule.forRoot(),

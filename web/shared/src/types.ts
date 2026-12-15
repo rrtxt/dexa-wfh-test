@@ -10,9 +10,13 @@ export interface AuthUser {
   mustChangePassword: boolean;
 }
 
-export interface LoginResponse {
+export interface TokenPair {
   accessToken: string;
   expiresIn: number;
+  refreshToken: string;
+}
+
+export interface LoginResponse extends TokenPair {
   user: AuthUser;
 }
 
