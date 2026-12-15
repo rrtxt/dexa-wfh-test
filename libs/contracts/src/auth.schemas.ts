@@ -3,13 +3,20 @@ import {z} from 'zod'
 export const ROLES = ['EMPLOYEE', 'ADMIN'] as const
 export type Role = (typeof ROLES)[number]
 
-export interface AuthUser {
-  id: number;
-  employeeId: number | null;
-  email: string;
-  role: Role;
-  mustChangePassword: boolean;
-}
+export const authUserSchema = z.object({
+  id: z.number().int(),
+  employeeId: z.number().int().nullable().meta({ description: 'null for an admin account that is not an employee' }),
+  email: z.string().meta({ format: 'email' }),
+  role: z.enum(ROLES),
+  mustChangePassword: z.boolean().meta({ description: 'true until the user replaces the password HR gave them' }),
+}).meta({ id: 'AuthUser' })
+export type AuthUser = z.infer<typeof authUserSchema>
+
+export const loginResponseSchema = z.object({
+  accessToken: z.string().meta({ description: 'JWT, sent as `Authorization: Bearer <token>`' }),
+  expiresIn: z.number().int().meta({ description: 'Seconds until the token expires', example: 28800 }),
+  user: authUserSchema,
+}).meta({ id: 'LoginResponse' })
 
 export const loginScheme = z.object({
   email: z.email(),

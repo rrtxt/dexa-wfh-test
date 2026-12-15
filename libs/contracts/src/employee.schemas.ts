@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { dateTimeString, pageOf } from './common.schemas.js'
 
 export const createEmployeeSchema = z.object({
   nip: z.string().trim().min(1).max(12),
@@ -16,18 +17,32 @@ export const createEmployeeWithAccountSchema = createEmployeeSchema.extend({
 })
 export type CreateEmployeeWithAccount = z.infer<typeof createEmployeeWithAccountSchema>;
 
-export interface EmployeeDto {
-  id: number;
-  nip: string;
-  fullname: string;
-  email: string;
-  phone: string | null;
-  position: string;
-  department: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export const employeeSchema = z.object({
+  id: z.number().int(),
+  nip: z.string(),
+  fullname: z.string(),
+  email: z.string().meta({ format: 'email' }),
+  phone: z.string().nullable(),
+  position: z.string(),
+  department: z.string(),
+  isActive: z.boolean(),
+  createdAt: dateTimeString,
+  updatedAt: dateTimeString,
+}).meta({ id: 'Employee' })
+export type EmployeeDto = z.infer<typeof employeeSchema>
+
+export const employeePageSchema = pageOf(employeeSchema, 'EmployeePage')
+
+export const createdEmployeeSchema = z.object({
+  employee: employeeSchema,
+  credentials: z.object({
+    email: z.string().meta({ format: 'email' }),
+    password: z.string(),
+  }).meta({
+    id: 'Credentials',
+    description: 'Initial login for the employee. Returned only once; the account must change it after the first login.',
+  }),
+}).meta({ id: 'CreatedEmployee' })
 
 export const listEmployeeSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
