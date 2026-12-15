@@ -165,6 +165,7 @@ Full request and response schemas are in Swagger UI at `/docs`. Send the token a
 npm run build          # nest build
 npm run lint           # oxlint
 npm run format         # prettier
+npm run test           # test
 ```
 
 ---
