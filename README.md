@@ -57,6 +57,28 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Web apps
+
+Two React apps in `web/`, sharing one npm workspace:
+
+| App | Folder | Dev URL | Who |
+|---|---|---|---|
+| WFH Attendance | `web/attendance` | http://localhost:5173 | Employees: sign in, check in with a photo, view their history |
+| WFH Monitoring | `web/monitoring` | http://localhost:5174 | HR admins: add and edit employees, view all attendance |
+
+```bash
+cd web
+npm install
+npm run dev:attendance   # and/or
+npm run dev:monitoring
+npm test                 # Vitest + Testing Library
+npm run build            # both apps, into each app's dist/
+```
+
+The API must be running on `VITE_API_URL` (default `http://localhost:3000`) and allow the apps' origins in `CORS_ORIGINS` (defaults to the two dev URLs). Copy `.env.example` to `.env.local` in an app folder to change either. HR signs in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
+
+The camera needs a secure context: it works on `localhost` and HTTPS. Opened over plain HTTP on another address, the check-in page falls back to uploading a photo.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

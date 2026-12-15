@@ -1,5 +1,7 @@
 # Local development: `docker compose up -d mysql` and run the Nest apps with `npm run start:*`.
-# Whole stack:       `docker compose up -d --build`, then the API is on http://localhost:${GATEWAY_PORT:-3000}.
+# Whole stack:       `docker compose up -d --build`, then the API is on http://localhost:${GATEWAY_PORT:-3000},
+#                    WFH Attendance on http://localhost:${WEB_ATTENDANCE_PORT:-8080}
+#                    and WFH Monitoring on http://localhost:${WEB_MONITORING_PORT:-8081}.
 
 x-service: &service
   restart: unless-stopped
@@ -73,6 +75,24 @@ services:
         condition: service_started
       attendance-service:
         condition: service_started
+
+  web-attendance:
+    build: { context: ./web, args: { APP: attendance } }
+    image: wfh/web-attendance
+    restart: unless-stopped
+    ports:
+      - "${WEB_ATTENDANCE_PORT:-8080}:80"
+    depends_on:
+      - api-gateway
+
+  web-monitoring:
+    build: { context: ./web, args: { APP: monitoring } }
+    image: wfh/web-monitoring
+    restart: unless-stopped
+    ports:
+      - "${WEB_MONITORING_PORT:-8081}:80"
+    depends_on:
+      - api-gateway
 
 volumes:
   mysql_data:
