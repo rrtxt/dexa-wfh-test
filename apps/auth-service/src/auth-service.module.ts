@@ -5,6 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './auth.entity.js';
 import { PasswordHasher } from '@nestjs/authentication'
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { EMPLOYEE_SERVICE } from '@app/contracts';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }),
@@ -26,6 +28,15 @@ import { PasswordHasher } from '@nestjs/authentication'
     }),
   }),
   TypeOrmModule.forFeature([User]),
+  // Only used to give the seeded admin an employee record.
+  ClientsModule.registerAsync([{
+    name: EMPLOYEE_SERVICE,
+    inject: [ConfigService],
+    useFactory: (c: ConfigService) => ({
+      transport: Transport.TCP,
+      options: { host: c.get('EMPLOYEE_HOST'), port: Number(c.get('EMPLOYEE_PORT')) },
+    }),
+  }]),
   ],
   controllers: [AuthServiceController],
   providers: [AuthServiceService, { provide: PasswordHasher, useValue: new PasswordHasher() }],
