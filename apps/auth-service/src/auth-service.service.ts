@@ -123,7 +123,7 @@ export class AuthServiceService implements OnApplicationBootstrap {
       if (e?.statusCode !== 409) throw e
       const page = await this.rpc<Page<EmployeeDto>>(EMPLOYEE_PATTERNS.FIND_ALL, { search: data.email, page: 1, limit: 10 })
       const existing = page.items.find((x) => x.email === data.email)
-      if (!existing) throw new Error(`NIP ${data.nip} is already used by another employee`)
+      if (!existing) throw Object.assign(new Error(`NIP ${data.nip} is already used by another employee`), { statusCode: 409 })
       return existing
     }
   }
