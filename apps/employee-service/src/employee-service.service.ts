@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Employee } from './employee.entity.js';
-import { Like, Repository, QueryFailedError } from 'typeorm';
-import '@app/contracts'
+import { In, Like, Repository, QueryFailedError } from 'typeorm';
 import { CreateEmployee, ListEmployeeQuery, UpdateEmployee } from '@app/contracts';
 import { RpcException } from '@nestjs/microservices';
 
@@ -47,6 +46,14 @@ export class EmployeeServiceService {
     const employee = await this.employees.findOneBy({ id })
     if (!employee) throw new RpcException({ statusCode: 404, message: 'Employee not found' })
     return employee;
+  }
+
+  find_by_ids(ids: number[]) {
+    if (!ids.length) return [];
+    return this.employees.find({
+      where: { id: In(ids) },
+      select: { id: true, nip: true, fullname: true, department: true },
+    });
   }
 
   async update(id: number, changes: UpdateEmployee) {

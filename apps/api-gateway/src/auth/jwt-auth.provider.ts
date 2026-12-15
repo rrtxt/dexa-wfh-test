@@ -1,7 +1,6 @@
 import { AUTH_PATTERNS, AUTH_SERVICE, AuthUser } from "@app/contracts";
 import { Inject, Injectable } from "@nestjs/common";
 import { AuthenticationRegistry, JwtBearerProvider, JwtClaims } from '@nestjs/authentication'
-import { registry } from "zod";
 import { ClientProxy } from "@nestjs/microservices";
 import { sendRpc } from "../common/send-rpc.js";
 
