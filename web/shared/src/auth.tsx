@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { api, ApiError, setApiToken, setUnauthorizedHandler } from './api';
+import { api, ApiError, setApiTokens, setTokenPersistence, setUnauthorizedHandler } from './api';
+import type { Tokens } from './api';
 import type { AuthUser, LoginResponse, Role } from './types';
 
-interface StoredSession {
-  token: string;
-  expiresAt: number;
+interface StoredSession extends Tokens {
   user: AuthUser;
 }
 
@@ -26,7 +25,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function readSession(key: string): StoredSession | null {
   try {
     const s = JSON.parse(localStorage.getItem(key) ?? 'null') as StoredSession | null;
-    return s && s.expiresAt > Date.now() ? s : null;
+    return s?.accessToken && s.refreshToken && s.user ? s : null;
   } catch {
     return null;
   }
@@ -55,9 +54,11 @@ interface AuthProviderProps {
 export function AuthProvider({ role, storageKey, wrongRoleMessage, onSignOut, children }: AuthProviderProps) {
   const [session, setSession] = useState<StoredSession | null>(() => readSession(storageKey));
   const [status, setStatus] = useState<Status>(() => (session ? 'loading' : 'signed-out'));
+  const sessionRef = useRef(session);
 
   const save = useCallback((next: StoredSession | null) => {
-    setApiToken(next?.token ?? null);
+    sessionRef.current = next;
+    setApiTokens(next && { accessToken: next.accessToken, refreshToken: next.refreshToken });
     writeSession(storageKey, next);
     setSession(next);
     setStatus(next ? 'signed-in' : 'signed-out');
@@ -65,43 +66,73 @@ export function AuthProvider({ role, storageKey, wrongRoleMessage, onSignOut, ch
 
   const onSignOutRef = useRef(onSignOut);
   onSignOutRef.current = onSignOut;
-  const logout = useCallback(() => {
+  const endSession = useCallback(() => {
     save(null);
     onSignOutRef.current?.();
   }, [save]);
 
-  // Confirm a stored token on load: the account may have been deactivated since.
-  useEffect(() => {
-    setUnauthorizedHandler(logout);
-    const stored = readSession(storageKey);
-    if (!stored) return;
-    setApiToken(stored.token);
-    api<AuthUser>('/auth/me')
-      .then((user) => save({ ...stored, user }))
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 401) logout();
-        else setStatus('signed-in'); // offline: keep the stored session
-      });
-  }, [storageKey, save, logout]);
+  const logout = useCallback(() => {
+    const refreshToken = sessionRef.current?.refreshToken;
+    if (refreshToken) void api('/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => {});
+    endSession();
+  }, [endSession]);
 
-  // Sign out when the token expires.
+  // Confirm a stored session on load: the account may have been deactivated since.
   useEffect(() => {
-    if (!session) return;
-    const t = setTimeout(logout, Math.max(0, session.expiresAt - Date.now()));
-    return () => clearTimeout(t);
-  }, [session, logout]);
+    setUnauthorizedHandler(endSession);
+    setTokenPersistence({
+      lockName: `${storageKey}.refresh`,
+      load: () => readSession(storageKey),
+      save: (tokens) => {
+        const current = sessionRef.current;
+        if (current) save({ ...current, ...tokens });
+      },
+    });
+    const stored = readSession(storageKey);
+    if (stored) {
+      setApiTokens(stored);
+      api<AuthUser>('/auth/me')
+        .then((user) => save({ ...(sessionRef.current ?? stored), user }))
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 401) endSession();
+          else setStatus('signed-in'); // offline: keep the stored session
+        });
+    }
+    return () => setTokenPersistence(null);
+  }, [storageKey, save, endSession]);
+
+  // Keep tabs in sync.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== storageKey) return;
+      const next = readSession(storageKey);
+      if (!next) {
+        if (sessionRef.current) endSession();
+        return;
+      }
+      sessionRef.current = next;
+      setApiTokens(next);
+      setSession(next);
+      setStatus('signed-in');
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [storageKey, endSession]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } });
-    if (res.user.role !== role) throw new ApiError(403, [wrongRoleMessage]);
-    save({ token: res.accessToken, expiresAt: Date.now() + res.expiresIn * 1000, user: res.user });
+    if (res.user.role !== role) {
+      void api('/auth/logout', { method: 'POST', body: { refreshToken: res.refreshToken } }).catch(() => {});
+      throw new ApiError(403, [wrongRoleMessage]);
+    }
+    save({ accessToken: res.accessToken, refreshToken: res.refreshToken, user: res.user });
   }, [role, wrongRoleMessage, save]);
 
   const refreshUser = useCallback(async () => {
-    if (!session) return;
+    if (!sessionRef.current) return;
     const user = await api<AuthUser>('/auth/me');
-    save({ ...session, user });
-  }, [session, save]);
+    if (sessionRef.current) save({ ...sessionRef.current, user });
+  }, [save]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ status, user: session?.user ?? null, login, logout, refreshUser }),
