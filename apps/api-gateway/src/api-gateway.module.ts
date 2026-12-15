@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ApiGatewayController } from './api-gateway.controller.js';
-import { ApiGatewayService } from './api-gateway.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsGlobalModule } from './clients.module.js';
 import { EmployeesModule } from './employees/employees.module.js';
@@ -43,6 +42,5 @@ import { FilesModule } from './files/files.module.js';
     FilesModule,
   ],
   controllers: [ApiGatewayController],
-  providers: [ApiGatewayService],
 })
 export class ApiGatewayModule { }
