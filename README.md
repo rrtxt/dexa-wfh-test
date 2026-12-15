@@ -1,154 +1,209 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# WFH Attendance System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Employees working from home check in once a day with a photo. HR admins manage employees and view everyone's attendance.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The repo has three parts:
 
-## Description
+| Part | Folder | What it is |
+|---|---|---|
+| [API](#api) | `apps/`, `libs/` | NestJS microservices behind an HTTP gateway, with MySQL |
+| [WFH Attendance](#wfh-attendance-frontend) | `web/attendance` | React app for employees |
+| [WFH Monitoring](#hr-monitoring-frontend) | `web/monitoring` | React app for HR admins |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```
+ web/attendance ─┐                    ┌─ auth-service       (TCP 4001) ─ auth_db
+                 ├─ HTTP ─ api-gateway ┼─ employee-service   (TCP 4002) ─ employee_db
+ web/monitoring ─┘        (HTTP 3000)  └─ attendance-service (TCP 4003) ─ attendance_db
 ```
 
-## Compile and run the project
+## Quick start (Docker)
+
+Runs MySQL, the four Nest apps and both web apps:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+cp .env.example .env        # then change ACCESS_JWT_SECRET, FILE_URL_SECRET and SEED_ADMIN_PASSWORD
+docker compose up -d --build
 ```
 
-## Run tests
+| URL | What |
+|---|---|
+| http://localhost:3000/docs | API (Swagger UI) |
+| http://localhost:8080 | WFH Attendance (employees) |
+| http://localhost:8081 | WFH Monitoring (HR) |
+
+Sign in to WFH Monitoring with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, add an employee, and use the credentials it shows to sign in to WFH Attendance.
+
+---
+
+## API
+
+A NestJS 12 monorepo (ESM, `nest-cli.json` with `monorepo: true`). The gateway is the only HTTP entry point; it validates requests, checks the JWT and role, and forwards work to three microservices over Nest's TCP transport. Each service owns its own MySQL schema.
+
+### Layout
+
+| Path | Role |
+|---|---|
+| `apps/api-gateway` | HTTP API on `GATEWAY_PORT` (3000). Auth (JWT via `@nestjs/authentication`), role policies (`@nestjs/authorization`), photo uploads (`@nestjs/storage`), Swagger at `/docs` |
+| `apps/auth-service` | Login accounts in `auth_db.users`: password hashing, credentials, password changes. Seeds the HR admin on start |
+| `apps/employee-service` | Employee master data in `employee_db.employees` |
+| `apps/attendance-service` | Check-ins in `attendance_db.attendances`, one per employee per working day |
+| `libs/contracts` (`@app/contracts`) | Shared Zod schemas, types and message patterns used by the gateway and services |
+| `docker/mysql/init.sql` | Creates the three databases and grants them to the app user |
+
+### Requirements
+
+- Node.js 22+
+- MySQL 8 (or `docker compose up -d mysql`)
+
+### Run locally
 
 ```bash
-# unit tests
-$ npm run test
+npm install
+cp .env.example .env
+docker compose up -d mysql
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+# one terminal each
+npm run start:auth
+npm run start:employee
+npm run start:attendance
+npm run start:gateway
 ```
 
-## Web apps
+`DB_SYNC=true` lets TypeORM create the tables. Check that the gateway reaches every service with `GET http://localhost:3000/ping`.
 
-Two React apps in `web/`, sharing one npm workspace:
+### Configuration
 
-| App | Folder | Dev URL | Who |
+All settings are in `.env` (see `.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `GATEWAY_PORT` | Gateway HTTP port (default `3000`) |
+| `CORS_ORIGINS` | Comma-separated web origins allowed to call the API (default: the two Vite dev servers) |
+| `AUTH_HOST/PORT`, `EMPLOYEE_HOST/PORT`, `ATTENDANCE_HOST/PORT` | Where the gateway finds each service (4001/4002/4003) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | MySQL connection |
+| `AUTH_DB_NAME`, `EMPLOYEE_DB_NAME`, `ATTENDANCE_DB_NAME` | Schema per service |
+| `DB_SYNC` | Let TypeORM sync the schema on start |
+| `ACCESS_JWT_SECRET` | Signs access tokens (valid 8 hours) |
+| `SEED_ADMIN_*` | HR admin account (and its employee record) created on first start |
+| `UPLOAD_DIR` | Where check-in photos are stored |
+| `PUBLIC_API_URL` | Public gateway URL, used to build signed photo links |
+| `FILE_URL_SECRET` | Signs photo links (at least 32 characters) |
+| `APP_TIMEZONE` | Timezone that decides the working day of a check-in (default `Asia/Jakarta`) |
+
+### Endpoints
+
+Full request and response schemas are in Swagger UI at `/docs`. Send the token as `Authorization: Bearer <accessToken>`.
+
+| Method | Path | Who | Description |
 |---|---|---|---|
-| WFH Attendance | `web/attendance` | http://localhost:5173 | Employees: sign in, check in with a photo, view their history |
-| WFH Monitoring | `web/monitoring` | http://localhost:5174 | HR admins: add and edit employees, view all attendance |
+| `GET` | `/ping` | Public | Health of all three services |
+| `POST` | `/auth/login` | Public | Email + password → `accessToken`, `expiresIn`, `user` |
+| `GET` | `/auth/me` | Signed in | The current user |
+| `PATCH` | `/auth/password` | Signed in | Change your own password (clears `mustChangePassword`) |
+| `POST` | `/attendances` | Employee | Check in for today; `multipart/form-data` with a `photo` (JPEG/PNG/WebP, ≤ 5 MB) |
+| `GET` | `/attendances/me` | Employee | Your own history; `from`, `to`, `page`, `limit` |
+| `GET` | `/attendances` | Admin | All attendance with employee details; `from`, `to`, `employeeId`, `page`, `limit` |
+| `GET` | `/employees/me` | Employee | Your own employee profile |
+| `GET` | `/employees` | Admin | List employees; `search` (name, NIP or email), `page`, `limit` |
+| `POST` | `/employees` | Admin | Create an employee and their login; returns the initial password once |
+| `GET` | `/employees/:id` | Admin | One employee |
+| `PATCH` | `/employees/:id` | Admin | Update; changing `email` or `isActive` also updates the login |
+| `DELETE` | `/employees/:id` | Admin | Deactivate (keeps the record and history, blocks login) |
+
+### Behaviour worth knowing
+
+- **Check-in time comes from the server.** The working day is the server time converted to `APP_TIMEZONE`, and a unique key on `(employeeId, workDate)` makes a second check-in that day return `409`.
+- **Photos** are stored on the gateway's disk under `attendances/YYYY-MM/<uuid>`. Responses carry a `photoUrl` signed for 15 minutes, served by `GET /files`. If a check-in fails, its uploaded photo is deleted.
+- **New employees** get a login with `mustChangePassword: true`. The password is generated when HR leaves it out, and is only returned in the create response.
+- **The seeded admin** is linked to an employee record too, created in employee-service once it is reachable.
+- Errors from services are passed through with their HTTP status (`400`, `404`, `409`, …).
+
+### Scripts
+
+```bash
+npm run build          # nest build
+npm run lint           # oxlint
+npm run format         # prettier
+npm test               # unit tests (Vitest)
+npm run test:e2e       # e2e tests
+npm run test:cov       # coverage
+```
+
+---
+
+## WFH Attendance frontend
+
+`web/attendance` — the employee app. React 19, React Router 7, TanStack Query, React Hook Form + Zod, built with Vite. It shares login, layout, API client and UI components with the monitoring app through the `@wfh/shared` workspace package (`web/shared`).
+
+### Features
+
+- **Sign in** with the account HR created. Only `EMPLOYEE` accounts can sign in here.
+- **Forced password change** on first sign in, while `mustChangePassword` is true.
+- **Check in** (`/`): take a photo with the camera, or upload one, and submit. The photo is resized and compressed to JPEG before upload. Shows whether you already checked in today.
+- **History** (`/history`): your past check-ins with photos, filterable by date range and paginated.
+- **Account** (`/account`): your employee profile and a password change form.
+
+The camera needs a secure context: it works on `localhost` and over HTTPS. Opened over plain HTTP on another address, the check-in page falls back to uploading a photo.
+
+### Run
 
 ```bash
 cd web
 npm install
-npm run dev:attendance   # and/or
-npm run dev:monitoring
-npm test                 # Vitest + Testing Library
-npm run build            # both apps, into each app's dist/
+npm run dev:attendance     # http://localhost:5173
 ```
 
-The API must be running on `VITE_API_URL` (default `http://localhost:3000`) and allow the apps' origins in `CORS_ORIGINS` (defaults to the two dev URLs). Copy `.env.example` to `.env.local` in an app folder to change either. HR signs in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
+The API must be running and list `http://localhost:5173` in `CORS_ORIGINS`.
 
-The camera needs a secure context: it works on `localhost` and HTTPS. Opened over plain HTTP on another address, the check-in page falls back to uploading a photo.
+### Configuration
 
-## Deployment
+Copy `web/attendance/.env.example` to `web/attendance/.env.local` to change:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:3000` | Gateway base URL, no trailing slash |
+| `VITE_APP_TIMEZONE` | `Asia/Jakarta` | Must match `APP_TIMEZONE` on the server |
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+---
+
+## HR Monitoring frontend
+
+`web/monitoring` — the HR admin app. Same stack and shared package as WFH Attendance.
+
+### Features
+
+- **Sign in** with an `ADMIN` account (the seeded `SEED_ADMIN_EMAIL`). Employee accounts are refused.
+- **Employees** (`/employees`): search by name, NIP or email, paginated.
+- **Add employee** (`/employees/new`): enter the details and optionally a password. The initial credentials are shown once afterwards, to hand to the employee.
+- **Edit employee** (`/employees/:id`): change details, or deactivate / reactivate the employee (which also blocks or restores their login).
+- **Attendance** (`/attendances`): every employee's check-ins with photo, view only. Filter by date range and by employee.
+- **Account** (`/account`): change your password.
+
+### Run
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+cd web
+npm install
+npm run dev:monitoring     # http://localhost:5174
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The API must be running and list `http://localhost:5174` in `CORS_ORIGINS`.
 
-## Observability
+### Configuration
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+Same variables as WFH Attendance, in `web/monitoring/.env.local` (copy from `web/monitoring/.env.example`).
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+---
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+## Web workspace
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Both apps live in one npm workspace in `web/`:
 
 ```bash
-$ npx @nestjs/observe link
+cd web
+npm test               # Vitest + Testing Library, all apps and shared
+npm run typecheck      # tsc for every workspace
+npm run build          # both apps, into each app's dist/
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+In Docker, each app is built with `VITE_API_URL=/api` and served by nginx (`web/nginx.conf.template`), which proxies `/api/` to the gateway (`API_UPSTREAM`, default `api-gateway:3000`). That keeps the browser on one origin, so no CORS setup is needed there. Ports are set with `WEB_ATTENDANCE_PORT` (8080) and `WEB_MONITORING_PORT` (8081).
