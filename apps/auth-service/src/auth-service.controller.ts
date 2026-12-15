@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { AuthServiceService } from './auth-service.service.js';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import '@app/contracts'
@@ -7,7 +7,7 @@ import type { CreateCredentials, LoginInput } from '@app/contracts'
 
 @Controller()
 export class AuthServiceController {
-  constructor(private readonly service: AuthServiceService) {}
+  constructor(private readonly service: AuthServiceService) { }
 
   @MessagePattern(AUTH_PATTERNS.PING)
   ping() {
@@ -25,7 +25,7 @@ export class AuthServiceController {
   }
 
   @MessagePattern(AUTH_PATTERNS.FIND_USER)
-  find(@Payload() {id} : {id: number}) {
+  find(@Payload() { id }: { id: number }) {
     return this.service.find_user(id)
   }
 }

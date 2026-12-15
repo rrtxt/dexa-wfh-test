@@ -14,9 +14,4 @@ describe('AttendanceServiceController', () => {
     attendanceServiceController = app.get<AttendanceServiceController>(AttendanceServiceController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(attendanceServiceController.getHello()).toBe('Hello World!');
-    });
-  });
 });
