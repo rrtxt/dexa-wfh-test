@@ -8,11 +8,11 @@ import { sendRpc } from "../common/send-rpc.js";
 export class JwtAuth extends JwtBearerProvider<AuthUser> {
   constructor(@Inject(AUTH_SERVICE) private readonly auth: ClientProxy, registry: AuthenticationRegistry) {
     super()
-    registry.registerProvider(this, {order: 1})
+    registry.registerProvider(this, { order: 1 })
   }
 
   protected validate({ sub }: JwtClaims) {
-    return sub ? sendRpc< AuthUser | null>(this.auth, AUTH_PATTERNS.FIND_USER, { id: Number(sub) }) : null;
+    return sub ? sendRpc<AuthUser | null>(this.auth, AUTH_PATTERNS.FIND_USER, { id: Number(sub) }) : null;
   }
-
 }
+

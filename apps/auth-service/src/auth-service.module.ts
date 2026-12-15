@@ -4,6 +4,9 @@ import { AuthServiceService } from './auth-service.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './auth.entity.js';
+import { RefreshToken, RevokedTokenFamily } from './refresh-token.entity.js';
+import { RefreshTokenController } from './refresh-token.controller.js';
+import { RefreshTokenService } from './refresh-token.service.js';
 import { PasswordHasher } from '@nestjs/authentication'
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { EMPLOYEE_SERVICE } from '@app/contracts';
@@ -27,7 +30,7 @@ import { EMPLOYEE_SERVICE } from '@app/contracts';
       },
     }),
   }),
-  TypeOrmModule.forFeature([User]),
+  TypeOrmModule.forFeature([User, RefreshToken, RevokedTokenFamily]),
   // Only used to give the seeded admin an employee record.
   ClientsModule.registerAsync([{
     name: EMPLOYEE_SERVICE,
@@ -38,7 +41,7 @@ import { EMPLOYEE_SERVICE } from '@app/contracts';
     }),
   }]),
   ],
-  controllers: [AuthServiceController],
-  providers: [AuthServiceService, { provide: PasswordHasher, useValue: new PasswordHasher() }],
+  controllers: [AuthServiceController, RefreshTokenController],
+  providers: [AuthServiceService, RefreshTokenService, { provide: PasswordHasher, useValue: new PasswordHasher() }],
 })
 export class AuthServiceModule { }

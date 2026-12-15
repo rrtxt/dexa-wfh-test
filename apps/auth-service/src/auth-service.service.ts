@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { RefreshTokenService } from './refresh-token.service.js';
 
 const isDuplicate = (e: unknown) =>
   e instanceof QueryFailedError && (e as any).driverError?.code === 'ER_DUP_ENTRY';
@@ -25,6 +26,7 @@ export class AuthServiceService implements OnApplicationBootstrap {
     private readonly hasher: PasswordHasher,
     private readonly config: ConfigService,
     @Inject(EMPLOYEE_SERVICE) private readonly employees: ClientProxy,
+    private readonly refreshTokens: RefreshTokenService,
   ) { }
 
   async verify_credentials({ email, password }: LoginInput): Promise<AuthUser | null> {
@@ -61,6 +63,11 @@ export class AuthServiceService implements OnApplicationBootstrap {
       if (isDuplicate(e)) throw new RpcException({ statusCode: 409, message: 'Email already has an account' });
       throw e;
     }
+    // A deactivated employee's refresh tokens stop working at once.
+    if (changes.isActive === false) {
+      const user = await this.users.findOneBy({ employeeId });
+      if (user) await this.refreshTokens.revokeUser(String(user.id));
+    }
     return { ok: true };
   }
 
@@ -74,6 +81,8 @@ export class AuthServiceService implements OnApplicationBootstrap {
 
     const passwordHash = await this.hasher.hash(newPassword);
     await this.users.update({ id: userId }, { passwordHash, mustChangePassword: false });
+    // Signs out every other device; the caller's access token stays valid until it expires.
+    await this.refreshTokens.revokeUser(String(userId));
     return { ok: true };
   }
 
