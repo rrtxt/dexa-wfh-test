@@ -6,6 +6,10 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule);
   app.useGlobalPipes(new StandardSchemaValidationPipe());
+  // The two web apps run on their own origins; defaults are their Vite dev servers.
+  app.enableCors({
+    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:5174').split(',').map((o) => o.trim()),
+  });
 
   const config = new DocumentBuilder()
     .setTitle('WFH Attendance API')
